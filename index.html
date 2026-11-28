@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#0d1b2a">
+<title>LEGO-Adventskalender</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='18' width='56' height='40' rx='6' fill='%23c91a09'/%3E%3Crect x='12' y='8' width='14' height='12' rx='3' fill='%23c91a09'/%3E%3Crect x='38' y='8' width='14' height='12' rx='3' fill='%23c91a09'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --night: #0d1b2a;
+    --night2: #1b2f45;
+    --snow: #f4f7fb;
+    --ink: #1d2733;
+    --muted: #8da2b8;
+    --gold: #f2c14e;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--snow);
+    background: linear-gradient(180deg, var(--night) 0%, var(--night2) 70%, #2a4560 100%) fixed;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  /* ---------- Berge & Schnee ---------- */
+  .mountains {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 34vh; z-index: 0; pointer-events: none;
+  }
+  .mountains svg { width: 100%; height: 100%; display: block; }
+  .snow { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .flake {
+    position: absolute; top: -10px; width: 6px; height: 6px; border-radius: 50%;
+    background: rgba(255,255,255,.85); filter: blur(.5px);
+    animation: fall linear infinite;
+  }
+  @keyframes fall { to { transform: translate3d(var(--dx), 110vh, 0); } }
+  @media (prefers-reduced-motion: reduce) { .flake { display: none; } .door.today { animation: none !important; } }
+
+  main { position: relative; z-index: 1; max-width: 980px; margin: 0 auto; padding: 28px 16px 120px; }
+
+  /* ---------- Kopf ---------- */
+  header { text-align: center; margin: 8px 0 22px; }
+  .eyebrow { letter-spacing: .18em; text-transform: uppercase; font-size: 12px; color: var(--gold); font-weight: 700; }
+  h1 { font-size: clamp(28px, 6vw, 46px); margin: 6px 0 6px; line-height: 1.05; letter-spacing: -.01em; }
+  .sub { color: var(--muted); font-size: 15px; margin: 0; }
+  .progress { margin: 18px auto 0; max-width: 420px; }
+  .bar { height: 10px; background: rgba(255,255,255,.12); border-radius: 99px; overflow: hidden; }
+  .bar > span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #4c9a2a, var(--gold)); border-radius: 99px; transition: width .8s ease; }
+  .progress small { display: block; margin-top: 8px; color: var(--muted); font-size: 13px; }
+
+  /* ---------- Türchen (als LEGO-Steine) ---------- */
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 12px; }
+  @media (min-width: 640px) { .grid { grid-template-columns: repeat(6, 1fr); gap: 20px 16px; } }
+  .door {
+    --c: #c91a09; --c2: #9b1407;
+    position: relative; aspect-ratio: 1 / 1; margin-top: 10px;
+    border: 0; padding: 0; cursor: pointer; color: #fff; font: inherit;
+    background: var(--c); border-radius: 10px;
+    box-shadow: inset 0 -7px 0 var(--c2), inset 0 2px 0 rgba(255,255,255,.25), 0 8px 18px rgba(0,0,0,.35);
+    transition: transform .15s ease, filter .2s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .door::before, .door::after {
+    content: ""; position: absolute; top: -9px; width: 28%; height: 11px; border-radius: 5px 5px 2px 2px;
+    background: var(--c); box-shadow: inset 0 2px 0 rgba(255,255,255,.3), inset 0 -2px 0 var(--c2);
+  }
+  .door::before { left: 14%; } .door::after { right: 14%; }
+  .door:active { transform: translateY(2px) scale(.98); }
+  .door .num { font-size: clamp(26px, 7vw, 38px); font-weight: 800; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  .door .meta { position: absolute; left: 0; right: 0; bottom: 13px; font-size: 11px; opacity: .9; font-weight: 600; }
+  .door .icon { position: absolute; top: 8px; right: 9px; font-size: 13px; opacity: .85; }
+  .door.locked { filter: saturate(.35) brightness(.75); cursor: default; }
+  .door.locked .meta { opacity: .7; }
+  .door.opened { filter: saturate(.85) brightness(1.05); }
+  .door.today { animation: glow 2.2s ease-in-out infinite; }
+  @keyframes glow {
+    0%, 100% { box-shadow: inset 0 -7px 0 var(--c2), inset 0 2px 0 rgba(255,255,255,.25), 0 0 0 0 rgba(242,193,78,.0), 0 8px 18px rgba(0,0,0,.35); }
+    50% { box-shadow: inset 0 -7px 0 var(--c2), inset 0 2px 0 rgba(255,255,255,.25), 0 0 0 6px rgba(242,193,78,.55), 0 8px 18px rgba(0,0,0,.35); }
+  }
+  .door .face { display: flex; align-items: center; justify-content: center; position: absolute; inset: 0; padding-bottom: 6px; }
+
+  .foot { text-align: center; margin-top: 30px; }
+  .ghost {
+    background: rgba(255,255,255,.1); color: var(--snow); border: 1px solid rgba(255,255,255,.22);
+    padding: 10px 16px; border-radius: 99px; font: inherit; font-size: 14px; cursor: pointer;
+  }
+  .ghost:hover { background: rgba(255,255,255,.18); }
+
+  /* ---------- Login ---------- */
+  .login { min-height: 100vh; display: grid; place-items: center; padding: 24px; position: relative; z-index: 1; }
+  .card {
+    width: 100%; max-width: 380px; text-align: center;
+    background: rgba(13,27,42,.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,.12); border-radius: 20px; padding: 30px 24px 26px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.4);
+  }
+  .brick-logo { width: 64px; height: 52px; margin: 0 auto 14px; position: relative; }
+  .card h2 { margin: 0 0 6px; font-size: 22px; }
+  .card p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+  .card input {
+    width: 100%; padding: 13px 14px; font: inherit; font-size: 16px; border-radius: 12px;
+    border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); color: var(--snow); outline: none;
+  }
+  .card input:focus { border-color: var(--gold); }
+  .primary {
+    width: 100%; margin-top: 12px; padding: 13px; font: inherit; font-weight: 700; font-size: 16px;
+    border: 0; border-radius: 12px; background: #c91a09; color: #fff; cursor: pointer;
+    box-shadow: inset 0 -4px 0 #9b1407;
+  }
+  .primary[disabled] { opacity: .6; cursor: wait; }
+  .err { color: #ff8a80; font-size: 14px; min-height: 20px; margin-top: 10px; }
+
+  /* ---------- Ansicht eines Tages ---------- */
+  .sheet {
+    position: fixed; inset: 0; z-index: 10; background: #fff; color: var(--ink);
+    display: flex; flex-direction: column; transform: translateY(100%); visibility: hidden;
+    transition: transform .3s ease, visibility 0s linear .3s;
+  }
+  .sheet.open { transform: none; visibility: visible; transition: transform .3s ease, visibility 0s; }
+  .sheet-head {
+    display: flex; align-items: center; gap: 12px; padding: 12px 14px; padding-top: max(12px, env(safe-area-inset-top));
+    border-bottom: 1px solid #e6eaef; background: #fff;
+  }
+  .sheet-head .t { flex: 1; min-width: 0; }
+  .sheet-head b { display: block; font-size: 18px; }
+  .sheet-head small { color: #6a7785; font-size: 13px; }
+  .x {
+    width: 40px; height: 40px; border-radius: 50%; border: 0; background: #eef1f5; color: var(--ink);
+    font-size: 22px; line-height: 1; cursor: pointer;
+  }
+  .sheet-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 12px 40px; background: #f6f8fa; }
+  .step { max-width: 900px; margin: 0 auto 16px; background: #fff; border-radius: var(--radius); box-shadow: 0 1px 3px rgba(0,0,0,.08); overflow: hidden; }
+  .step .lbl { padding: 10px 14px; font-weight: 700; font-size: 14px; color: #4a5866; border-bottom: 1px solid #eef1f5; display: flex; justify-content: space-between; }
+  .step .lbl span { font-weight: 500; color: #8a96a3; }
+  .ph { position: relative; width: 100%; background: #fff; }
+  .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
+  .ph .spin { position: absolute; inset: 0; display: grid; place-items: center; color: #9aa6b2; font-size: 13px; }
+  .done-note { max-width: 900px; margin: 6px auto 0; text-align: center; color: #6a7785; font-size: 14px; }
+  .finale { max-width: 900px; margin: 0 auto 16px; padding: 18px; border-radius: var(--radius); text-align: center; background: linear-gradient(135deg, #fff6dc, #ffe9b0); color: #6b4b00; font-weight: 600; }
+
+  /* ---------- Zoom ---------- */
+  .zoom { position: fixed; inset: 0; z-index: 20; background: #fff; overflow: auto; display: none; touch-action: pinch-zoom pan-x pan-y; }
+  .zoom.open { display: block; }
+  .zoom img { display: block; width: 200%; max-width: none; cursor: zoom-out; }
+  @media (min-width: 900px) { .zoom img { width: 150%; } }
+  .zoom .x { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+
+  /* ---------- Hinweis ---------- */
+  .toast {
+    position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translate(-50%, 20px);
+    background: rgba(13,27,42,.95); color: #fff; padding: 12px 18px; border-radius: 99px; font-size: 14px;
+    opacity: 0; transition: all .25s ease; z-index: 30; pointer-events: none; white-space: nowrap; max-width: 92vw;
+    border: 1px solid rgba(255,255,255,.15);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="snow" id="snow"></div>
+<div class="mountains" aria-hidden="true">
+  <svg viewBox="0 0 1200 300" preserveAspectRatio="none">
+    <path fill="#22384f" d="M0 300 L0 190 L90 120 L150 165 L230 70 L300 150 L360 110 L430 175 L520 60 L560 95 L600 40 L650 110 L720 80 L800 160 L880 90 L950 140 L1020 70 L1100 150 L1200 110 L1200 300 Z"/>
+    <path fill="#e8eef5" opacity=".85" d="M230 70 L255 103 L240 98 L228 112 L214 96 Z M520 60 L540 85 L526 82 L514 96 L503 82 Z M600 40 L622 72 L607 66 L596 80 L585 66 Z M1020 70 L1042 100 L1027 95 L1016 108 L1004 95 Z"/>
+    <path fill="#16283b" d="M0 300 L0 240 L120 200 L210 235 L330 190 L420 230 L540 180 L640 230 L760 195 L860 240 L980 200 L1080 235 L1200 205 L1200 300 Z"/>
+    <g fill="#d8e2ec">
+      <rect x="596" y="18" width="8" height="26"/><rect x="588" y="24" width="24" height="6"/>
+    </g>
+  </svg>
+</div>
+
+<!-- Passwort -->
+<section class="login" id="login">
+  <form class="card" id="loginForm" autocomplete="on">
+    <div class="brick-logo" aria-hidden="true">
+      <svg viewBox="0 0 64 52" width="64" height="52"><rect x="2" y="12" width="60" height="38" rx="7" fill="#c91a09"/><rect x="2" y="42" width="60" height="8" rx="4" fill="#9b1407"/><rect x="10" y="2" width="16" height="12" rx="3" fill="#c91a09"/><rect x="38" y="2" width="16" height="12" rx="3" fill="#c91a09"/></svg>
+    </div>
+    <h2>LEGO-Adventskalender</h2>
+    <p>Bitte gib das Passwort ein, um den Kalender zu öffnen.</p>
+    <input id="pw" type="password" name="password" placeholder="Passwort" autocomplete="current-password" required>
+    <button class="primary" id="go" type="submit">Öffnen</button>
+    <div class="err" id="err" role="alert"></div>
+  </form>
+</section>
+
+<!-- Kalender -->
+<main id="app" class="hidden">
+  <header>
+    <div class="eyebrow" id="eyebrow">LEGO-Adventskalender</div>
+    <h1 id="title">Rast an der Felswand</h1>
+    <p class="sub" id="sub"></p>
+    <div class="progress">
+      <div class="bar"><span id="bar"></span></div>
+      <small id="ptext"></small>
+    </div>
+  </header>
+  <div class="grid" id="grid"></div>
+  <div class="foot">
+    <button class="ghost" id="bomBtn" type="button">Teileliste</button>
+  </div>
+</main>
+
+<!-- Tagesansicht -->
+<section class="sheet" id="sheet" aria-modal="true" role="dialog">
+  <div class="sheet-head">
+    <div class="t"><b id="sheetTitle"></b><small id="sheetSub"></small></div>
+    <button class="x" id="close" aria-label="Schließen">×</button>
+  </div>
+  <div class="sheet-body" id="sheetBody"></div>
+</section>
+
+<div class="zoom" id="zoom"><button class="x" id="zclose" aria-label="Zoom schließen">×</button><img id="zimg" alt=""></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const CFG = {"salt": "e4fbd62a6631b1327a0138e27b46ae59", "iter": 250000, "year": 2026};
+  const $ = (id) => document.getElementById(id);
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+    del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+  };
+  const COLORS = [
+    ["#c91a09", "#9b1407"], ["#237841", "#18592f"], ["#0055bf", "#003f8f"], ["#958a73", "#706752"],
+    ["#582a12", "#3d1c0b"], ["#6c6e68", "#4f514c"], ["#f2cd37", "#c9a823"], ["#a0a5a9", "#7c8084"],
+  ];
+  // feste, "zufällige" Reihenfolge der Türchen wie bei einem echten Kalender
+  const ORDER = [7, 15, 2, 21, 11, 4, 18, 9, 24, 13, 1, 20, 6, 16, 23, 3, 10, 19, 14, 5, 22, 8, 17, 12];
+
+  let key = null, M = null;
+  const blobCache = {};
+
+  // ---------- Schnee ----------
+  (function snow() {
+    const s = $("snow");
+    const n = Math.min(60, Math.round(window.innerWidth / 18));
+    for (let i = 0; i < n; i++) {
+      const f = document.createElement("div");
+      f.className = "flake";
+      const size = 2 + Math.random() * 5;
+      f.style.width = f.style.height = size + "px";
+      f.style.left = Math.random() * 100 + "vw";
+      f.style.opacity = 0.35 + Math.random() * 0.6;
+      f.style.setProperty("--dx", (Math.random() * 60 - 30) + "px");
+      f.style.animationDuration = 8 + Math.random() * 12 + "s";
+      f.style.animationDelay = -Math.random() * 20 + "s";
+      s.appendChild(f);
+    }
+  })();
+
+  // ---------- Krypto ----------
+  const hex = (h) => new Uint8Array(h.match(/../g).map((b) => parseInt(b, 16)));
+  async function deriveKey(pw) {
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt: hex(CFG.salt), iterations: CFG.iter, hash: "SHA-256" },
+      base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  }
+  async function fetchDec(file) {
+    const r = await fetch("d/" + file, { cache: "force-cache" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const buf = new Uint8Array(await r.arrayBuffer());
+    return crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(0, 12) }, key, buf.slice(12));
+  }
+  async function imgUrl(file) {
+    if (!blobCache[file]) {
+      blobCache[file] = fetchDec(file).then((ab) => URL.createObjectURL(new Blob([ab], { type: "image/webp" })));
+    }
+    return blobCache[file];
+  }
+
+  // ---------- Datum ----------
+  function today() {
+    const q = new URLSearchParams(location.search).get("vorschau");
+    if (q && /^\d{1,2}$/.test(q)) return new Date(CFG.year, 11, +q, 12);
+    return new Date();
+  }
+  function unlockedUpTo() {
+    const d = today();
+    const y = d.getFullYear(), m = d.getMonth(), day = d.getDate();
+    if (y > CFG.year || (y === CFG.year && m === 11 && day > 24)) return 24;
+    if (y === CFG.year && m === 11) return Math.min(day, 24);
+    return 0;
+  }
+  function daysUntilDec1() {
+    const d = today(); d.setHours(0, 0, 0, 0);
+    const t = new Date(CFG.year, 11, 1);
+    return Math.max(0, Math.round((t - d) / 864e5));
+  }
+
+  // ---------- Login ----------
+  async function tryLogin(pw, silent) {
+    const btn = $("go");
+    btn.disabled = true; btn.textContent = "Öffne …"; $("err").textContent = "";
+    try {
+      key = await deriveKey(pw);
+      M = JSON.parse(new TextDecoder().decode(await fetchDec("m.bin")));
+      store.set("lak_pw", pw);
+      $("login").classList.add("hidden");
+      $("app").classList.remove("hidden");
+      render();
+    } catch (e) {
+      key = null;
+      if (!silent) $("err").textContent = (e && e.name === "OperationError") ? "Das Passwort stimmt leider nicht." : "Konnte den Kalender nicht laden. Bitte Internetverbindung prüfen.";
+      else store.del("lak_pw");
+    } finally {
+      btn.disabled = false; btn.textContent = "Öffnen";
+    }
+  }
+  $("loginForm").addEventListener("submit", (e) => { e.preventDefault(); tryLogin($("pw").value.trim(), false); });
+
+  // ---------- Kalender ----------
+  function opened() { try { return JSON.parse(store.get("lak_opened") || "[]"); } catch (e) { return []; } }
+  function markOpened(n) { const o = opened(); if (!o.includes(n)) { o.push(n); store.set("lak_opened", JSON.stringify(o)); } }
+
+  function render() {
+    $("title").textContent = M.title;
+    $("eyebrow").textContent = "LEGO-Adventskalender " + M.year;
+    const up = unlockedUpTo();
+    const op = opened();
+    if (up === 0) {
+      const n = daysUntilDec1();
+      $("sub").textContent = n === 1 ? "Morgen geht's los!" : "Noch " + n + " Tage bis zum ersten Türchen.";
+    } else if (up >= 24) {
+      $("sub").textContent = "Alle Türchen sind offen – frohe Weihnachten!";
+    } else {
+      $("sub").textContent = "Heute ist Türchen " + up + " dran.";
+    }
+    const built = M.days.filter((d) => op.includes(d.day)).reduce((s, d) => s + d.parts, 0);
+    const doneDays = M.days.filter((d) => op.includes(d.day)).length;
+    $("bar").style.width = Math.round(100 * built / M.total) + "%";
+    $("ptext").textContent = doneDays + " von 24 Türchen geöffnet · " + built + " von " + M.total + " Teilen verbaut";
+
+    const g = $("grid"); g.innerHTML = "";
+    ORDER.forEach((n, i) => {
+      const day = M.days[n - 1];
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "door";
+      const [c, c2] = COLORS[(n * 5) % COLORS.length];
+      b.style.setProperty("--c", c); b.style.setProperty("--c2", c2);
+      const locked = n > up;
+      const isOpen = op.includes(n);
+      if (locked) b.classList.add("locked");
+      else if (isOpen) b.classList.add("opened");
+      if (!locked && n === up && up < 24 && !isOpen) b.classList.add("today");
+      const icon = locked ? "🔒" : isOpen ? "✓" : "";
+      b.innerHTML = '<span class="face"><span class="num">' + n + '</span></span>' +
+        (icon ? '<i class="icon">' + icon + '</i>' : '') +
+        '<span class="meta">' + (locked ? "" : day.parts + " Teile") + '</span>';
+      b.setAttribute("aria-label", "Türchen " + n + (locked ? ", noch verschlossen" : ""));
+      b.addEventListener("click", () => {
+        if (locked) { toast("Türchen " + n + " öffnet am " + n + ". Dezember."); return; }
+        openDay(day);
+      });
+      g.appendChild(b);
+    });
+  }
+
+  function stepCard(label, right, img) {
+    const card = document.createElement("div");
+    card.className = "step";
+    card.innerHTML = '<div class="lbl">' + label + '<span>' + (right || "") + '</span></div>';
+    const ph = document.createElement("div");
+    ph.className = "ph";
+    ph.style.aspectRatio = img.w + " / " + img.h;
+    ph.innerHTML = '<div class="spin">lädt …</div>';
+    card.appendChild(ph);
+    imgUrl(img.f).then((u) => {
+      const im = new Image(); im.src = u; im.alt = label;
+      im.addEventListener("click", () => openZoom(u));
+      ph.innerHTML = ""; ph.appendChild(im);
+    }).catch(() => { ph.querySelector(".spin").textContent = "Bild konnte nicht geladen werden."; });
+    return card;
+  }
+
+  function openDay(day) {
+    markOpened(day.day);
+    const s = day.steps;
+    const range = s.length > 1 ? "Schritte " + s[0].n + "–" + s[s.length - 1].n : "Schritt " + s[0].n;
+    $("sheetTitle").textContent = "Türchen " + day.day;
+    $("sheetSub").textContent = range + " · " + day.parts + " Teile";
+    const body = $("sheetBody"); body.innerHTML = ""; body.scrollTop = 0;
+    s.forEach((st) => body.appendChild(stepCard("Schritt " + st.n, "von 33", st.img)));
+    const note = document.createElement("div");
+    if (day.day === 24) {
+      note.className = "finale";
+      note.textContent = "Geschafft! Das Diorama ist fertig – frohe Weihnachten! 🎄";
+    } else {
+      note.className = "done-note";
+      note.textContent = "Bild antippen zum Vergrößern. Morgen geht's weiter!";
+    }
+    body.appendChild(note);
+    $("sheet").classList.add("open");
+    history.pushState({ sheet: 1 }, "");
+    render();
+  }
+  function closeSheet() { $("sheet").classList.remove("open"); }
+  $("close").addEventListener("click", () => { if (history.state && history.state.sheet) history.back(); else closeSheet(); });
+
+  $("bomBtn").addEventListener("click", () => {
+    $("sheetTitle").textContent = "Teileliste";
+    $("sheetSub").textContent = "Alle " + M.total + " Teile des Sets";
+    const body = $("sheetBody"); body.innerHTML = ""; body.scrollTop = 0;
+    M.bom.forEach((img, i) => body.appendChild(stepCard("Teileliste " + (i + 1) + "/" + M.bom.length, "", img)));
+    $("sheet").classList.add("open");
+    history.pushState({ sheet: 1 }, "");
+  });
+
+  function openZoom(u) { $("zimg").src = u; $("zoom").classList.add("open"); $("zoom").scrollTo(0, 0); history.pushState({ zoom: 1 }, ""); }
+  function closeZoom() { $("zoom").classList.remove("open"); }
+  $("zimg").addEventListener("click", () => history.back());
+  $("zclose").addEventListener("click", () => history.back());
+
+  window.addEventListener("popstate", () => {
+    if ($("zoom").classList.contains("open")) { closeZoom(); return; }
+    if ($("sheet").classList.contains("open")) closeSheet();
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if ($("zoom").classList.contains("open") || $("sheet").classList.contains("open")) history.back(); } });
+
+  let tt;
+  function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 2400); }
+
+  // Mitternacht: neues Türchen ohne Neuladen anzeigen
+  setInterval(() => { if (M && !$("sheet").classList.contains("open")) render(); }, 60000);
+
+  // ---------- Start ----------
+  if (!window.crypto || !crypto.subtle) {
+    $("err").textContent = "Dieser Browser wird nicht unterstützt. Bitte die Seite über https öffnen.";
+    return;
+  }
+  const h = location.hash.match(/(?:^#|&)k=([^&]+)/);
+  if (h) {
+    const pw = decodeURIComponent(h[1]);
+    history.replaceState(null, "", location.pathname + location.search);
+    tryLogin(pw, false);
+  } else {
+    const saved = store.get("lak_pw");
+    if (saved) tryLogin(saved, true);
+  }
+})();
+</script>
+</body>
+</html>
