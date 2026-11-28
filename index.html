@@ -221,7 +221,7 @@
 
 <script>
 (() => {
-  const CFG = {"salt": "cb6a3960344cd97e522bc17be5c66834", "iter": 250000, "year": 2026};
+  const CFG = {"salt": "3876cb16fb5abf30d6865562b9924ce2", "iter": 250000, "year": 2026, "m": "m-4038a5a31473.bin"};
   const $ = (id) => document.getElementById(id);
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -302,7 +302,7 @@
     btn.disabled = true; btn.textContent = "Öffne …"; $("err").textContent = "";
     try {
       key = await deriveKey(pw);
-      M = JSON.parse(new TextDecoder().decode(await fetchDec("m.bin")));
+      M = JSON.parse(new TextDecoder().decode(await fetchDec(CFG.m)));
       store.set("lak_pw", pw);
       $("login").classList.add("hidden");
       $("app").classList.remove("hidden");
