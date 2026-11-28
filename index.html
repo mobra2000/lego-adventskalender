@@ -88,6 +88,8 @@
     background: rgba(255,255,255,.1); color: var(--snow); border: 1px solid rgba(255,255,255,.22);
     padding: 10px 16px; border-radius: 99px; font: inherit; font-size: 14px; cursor: pointer;
   }
+  .foot { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .dl { display: inline-block; margin-top: 12px; padding: 12px 18px; border-radius: 99px; border: 0; background: #c91a09; color: #fff; font: inherit; font-weight: 700; cursor: pointer; box-shadow: inset 0 -4px 0 #9b1407; }
   .ghost:hover { background: rgba(255,255,255,.18); }
 
   /* ---------- Login ---------- */
@@ -191,7 +193,7 @@
 <main id="app" class="hidden">
   <header>
     <div class="eyebrow" id="eyebrow">LEGO-Adventskalender</div>
-    <h1 id="title">Rast an der Felswand</h1>
+    <h1 id="title">Unser Dolomitenurlaub 2026</h1>
     <p class="sub" id="sub"></p>
     <div class="progress">
       <div class="bar"><span id="bar"></span></div>
@@ -201,6 +203,7 @@
   <div class="grid" id="grid"></div>
   <div class="foot">
     <button class="ghost" id="bomBtn" type="button">Teileliste</button>
+    <button class="ghost hidden" id="pdfBtn" type="button">Komplette Anleitung (PDF)</button>
   </div>
 </main>
 
@@ -218,7 +221,7 @@
 
 <script>
 (() => {
-  const CFG = {"salt": "e4fbd62a6631b1327a0138e27b46ae59", "iter": 250000, "year": 2026};
+  const CFG = {"salt": "cb6a3960344cd97e522bc17be5c66834", "iter": 250000, "year": 2026};
   const $ = (id) => document.getElementById(id);
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -320,9 +323,10 @@
 
   function render() {
     $("title").textContent = M.title;
-    $("eyebrow").textContent = "LEGO-Adventskalender " + M.year;
+    $("eyebrow").textContent = "LEGO-Adventskalender";
     const up = unlockedUpTo();
     const op = opened();
+    $("pdfBtn").classList.toggle("hidden", up < 24);
     if (up === 0) {
       const n = daysUntilDec1();
       $("sub").textContent = n === 1 ? "Morgen geht's los!" : "Noch " + n + " Tage bis zum ersten Türchen.";
@@ -389,7 +393,11 @@
     const note = document.createElement("div");
     if (day.day === 24) {
       note.className = "finale";
-      note.textContent = "Geschafft! Das Diorama ist fertig – frohe Weihnachten! 🎄";
+      note.innerHTML = "Geschafft! Das Diorama ist fertig – frohe Weihnachten! 🎄<br>";
+      const dl = document.createElement("button");
+      dl.type = "button"; dl.className = "dl"; dl.textContent = "Komplette Anleitung als PDF herunterladen";
+      dl.addEventListener("click", () => downloadPdf(dl));
+      note.appendChild(dl);
     } else {
       note.className = "done-note";
       note.textContent = "Bild antippen zum Vergrößern. Morgen geht's weiter!";
@@ -410,6 +418,22 @@
     $("sheet").classList.add("open");
     history.pushState({ sheet: 1 }, "");
   });
+
+  let pdfBusy = false;
+  async function downloadPdf(btn) {
+    if (pdfBusy) return;
+    pdfBusy = true;
+    const old = btn.textContent; btn.textContent = "Lade PDF …";
+    try {
+      const ab = await fetchDec(M.pdf);
+      const url = URL.createObjectURL(new Blob([ab], { type: "application/pdf" }));
+      const a = document.createElement("a");
+      a.href = url; a.download = M.pdfName; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (e) { toast("Download hat nicht geklappt – bitte nochmal versuchen."); }
+    finally { btn.textContent = old; pdfBusy = false; }
+  }
+  $("pdfBtn").addEventListener("click", (e) => downloadPdf(e.currentTarget));
 
   function openZoom(u) { $("zimg").src = u; $("zoom").classList.add("open"); $("zoom").scrollTo(0, 0); history.pushState({ zoom: 1 }, ""); }
   function closeZoom() { $("zoom").classList.remove("open"); }
